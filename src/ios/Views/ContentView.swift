@@ -2477,20 +2477,25 @@ struct ContentView: View {
                         .appFontScale()
                 }
             } else {
-                // [Doro iOS15 fix] Use NavigationView's classic two-column split
-                // instead of a bare HStack: both the sidebar and the detail column
-                // then get their own navigation bar, restoring the settings gear +
-                // title/sync-indicator toolbar, and the chat view's title / model
-                // group / thinking level / trailing menu.
-                NavigationView {
-                    sessionList(useNavigationLinks: false)
-                        .appFontScale()
-                    detailView
-                        .appFontScale()
-                }
-                .navigationViewStyle(.doubleColumn)
+                legacySplitCompat
             }
         }
+    }
+
+    /// [Doro iOS15 fix] iOS 15-style two-column NavigationView: both the sidebar
+    /// and the detail column get their own navigation bar (settings gear + title
+    /// toolbar; chat title / model group / thinking level / trailing menu).
+    /// Extracted into its own property so Swift's type checker does not have to
+    /// solve the whole Group/if-available closure (it fell back to the
+    /// TableColumn-based Group overload and failed to compile).
+    private var legacySplitCompat: some View {
+        NavigationView {
+            sessionList(useNavigationLinks: false)
+                .appFontScale()
+            detailView
+                .appFontScale()
+        }
+        .navigationViewStyle(.doubleColumn)
     }
 
     // MARK: - Stack Layout (iPhone / narrow window)
