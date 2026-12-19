@@ -2495,7 +2495,7 @@ struct ContentView: View {
                             }
                             .accessibilityLabel("Settings")
                             Spacer()
-                            Text("Minis").font(.headline)
+                            Text("MinisRe").font(.headline)
                             Spacer()
                             Color.clear.frame(width: 44, height: 44)
                         }
