@@ -2480,9 +2480,31 @@ struct ContentView: View {
                 // [IOS-MCP] iOS 15 fallback: HSplitView approximates the
                 // iPad sidebar + detail layout.
                 HStack(spacing: 0) {
-                    sessionList(useNavigationLinks: false)
-                        .appFontScale()
-                        .frame(minWidth: 320, idealWidth: 380, maxWidth: 500)
+                    // [Doro iOS15 fix] The iOS 15 iPad fallback has no NavigationView,
+                    // so sessionList's toolbar (and its settings gear) never renders.
+                    // Add an explicit sidebar header with a settings button.
+                    VStack(spacing: 0) {
+                        HStack(spacing: 8) {
+                            Button {
+                                activeToolSheet = .settings
+                            } label: {
+                                Image(systemName: "gear")
+                                    .font(.system(size: 18, weight: .medium))
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .accessibilityLabel("Settings")
+                            Spacer()
+                            Text("Minis").font(.headline)
+                            Spacer()
+                            Color.clear.frame(width: 44, height: 44)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.top, 6)
+                        sessionList(useNavigationLinks: false)
+                            .appFontScale()
+                    }
+                    .frame(minWidth: 320, idealWidth: 380, maxWidth: 500)
                     detailView
                         .appFontScale()
                 }
