@@ -3533,6 +3533,15 @@ struct ContentView: View {
                                     }
                                 }
                                 .tag(session.id)
+                                // [Doro iOS15 fix] In the iOS 15 NavigationView(.doubleColumn)
+                                // sidebar, List(selection:) alone does not re-select a row after
+                                // switching sessions. Mirror the tap into selectedSessionId.
+                                .contentShape(Rectangle())
+                                .simultaneousGesture(TapGesture().onEnded {
+                                    if selectedSessionId != sessionId {
+                                        selectedSessionId = sessionId
+                                    }
+                                })
                                 .listRowInsets(EdgeInsets())
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(
