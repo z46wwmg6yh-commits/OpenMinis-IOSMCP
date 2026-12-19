@@ -165,13 +165,13 @@ jobs:
       - name: Bundle verified offline Frida runtime
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: gitHuuUUU/OpenMinis-IOSMCP
+          IOSMCP_ASSET_REPO: gitHuuUUU/OpenMinis-IOSMCP
         run: python3 tools/prepare_frida_workbench.py
 
       - name: Bundle verified offline OLLVM compiler
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: gitHuuUUU/OpenMinis-IOSMCP
+          IOSMCP_ASSET_REPO: gitHuuUUU/OpenMinis-IOSMCP
         run: python3 tools/prepare_ollvm_workbench.py
 
       - name: Build Minis app (unsigned)
