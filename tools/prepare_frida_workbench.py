@@ -17,7 +17,7 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
         subprocess.run(['gh', 'release', 'download', catalog['release'], '--repo',
-                        os.environ.get('GITHUB_REPOSITORY', 'gitHuuUUU/OpenMinis-IOSMCP'),
+                        os.environ.get('IOSMCP_ASSET_REPO', 'gitHuuUUU/OpenMinis-IOSMCP'),
                         '-p', catalog['asset'], '-D', str(temp)], check=True)
         archive = temp / catalog['asset']
         assert archive.stat().st_size == catalog['bytes'], 'Runtime archive size mismatch'
