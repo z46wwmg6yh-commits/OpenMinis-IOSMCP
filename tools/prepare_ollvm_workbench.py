@@ -5,7 +5,7 @@ def main():
     catalog=json.loads((ROOT/"tools/ollvm-runtime-catalog.json").read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory() as tmp:
         tmp=pathlib.Path(tmp)
-        subprocess.run(["gh","release","download",catalog["release"],"-R",os.environ.get("GITHUB_REPOSITORY","gitHuuUUU/OpenMinis-IOSMCP"),"-p",catalog["asset"],"-D",str(tmp)],check=True)
+        subprocess.run(["gh","release","download",catalog["release"],"-R",os.environ.get("IOSMCP_ASSET_REPO","gitHuuUUU/OpenMinis-IOSMCP"),"-p",catalog["asset"],"-D",str(tmp)],check=True)
         archive=tmp/catalog["asset"]
         with archive.open("rb") as f:digest=hashlib.file_digest(f,"sha256").hexdigest()
         if archive.stat().st_size!=catalog["bytes"] or digest!=catalog["sha256"]:raise ValueError("OLLVM archive integrity failed")
