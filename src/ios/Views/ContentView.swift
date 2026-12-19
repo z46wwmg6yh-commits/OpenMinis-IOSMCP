@@ -2477,25 +2477,20 @@ struct ContentView: View {
                         .appFontScale()
                 }
             } else {
-                legacySplitCompat
+                // [Doro iOS15 fix] Use NavigationView's classic two-column split
+                // instead of a bare HStack: both the sidebar and the detail column
+                // then get their own navigation bar, restoring the settings gear +
+                // title/sync-indicator toolbar, and the chat view's title / model
+                // group / thinking level / trailing menu.
+                NavigationView {
+                    sessionList(useNavigationLinks: false)
+                        .appFontScale()
+                    detailView
+                        .appFontScale()
+                }
+                .navigationViewStyle(DoubleColumnNavigationViewStyle())
             }
         }
-    }
-
-    /// [Doro iOS15 fix] iOS 15-style two-column NavigationView: both the sidebar
-    /// and the detail column get their own navigation bar (settings gear + title
-    /// toolbar; chat title / model group / thinking level / trailing menu).
-    /// Extracted into its own property so Swift's type checker does not have to
-    /// solve the whole Group/if-available closure (it fell back to the
-    /// TableColumn-based Group overload and failed to compile).
-    private var legacySplitCompat: some View {
-        NavigationView {
-            sessionList(useNavigationLinks: false)
-                .appFontScale()
-            detailView
-                .appFontScale()
-        }
-        .navigationViewStyle(.doubleColumn)
     }
 
     // MARK: - Stack Layout (iPhone / narrow window)
@@ -3431,6 +3426,10 @@ struct ContentView: View {
             // array. Rows resolve the model via displaySessionsById.
             let groups = groupedSessionIDs(displaySessions)
             // [T-ios-foreach-lazyedits-dup-guard] See the sidebar list above.
+            #if DEBUG
+            let _ = SidebarIdentityTracer.note(groups, site: "selection")
+            #endif
+            NanoMuseHubDevicesSection()
             #if DEBUG
             let _ = SidebarIdentityTracer.note(groups, site: "selection")
             #endif
@@ -8724,3 +8723,69 @@ private struct ForceSyncToastBanner: View {
     }
 }
 
+
+
+// MARK: - nanoMuse hub 设备（侧边栏查看）
+//
+// 读本机 hub_daemon 的控制口 http://127.0.0.1:8792/devices（iSH 里跑的那个），
+// 有设备才显示一个「设备」Section：图标 + 名字 + 在线绿点（模仿 nanoMuse 的 Devices 列表）。
+private struct NanoMuseHubDevicesSection: View {
+    struct HubDevice: Identifiable {
+        let id: String
+        let name: String
+        let kind: String
+        let online: Bool
+    }
+
+    @State private var devices: [HubDevice] = []
+
+    var body: some View {
+        Group {
+            if !devices.isEmpty {
+                Section("设备") {
+                    ForEach(devices) { d in
+                        HStack(spacing: 8) {
+                            Image(systemName: d.kind == "computer" ? "desktopcomputer" : "iphone")
+                                .font(.system(size: 13))
+                                .foregroundStyle(.secondary)
+                            Text(d.name).lineLimit(1)
+                            Spacer(minLength: 4)
+                            Circle()
+                                .fill(d.online ? Color.green : Color.secondary.opacity(0.35))
+                                .frame(width: 8, height: 8)
+                        }
+                        .font(.subheadline)
+                    }
+                }
+            }
+        }
+        .task { await refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            Task { await refresh() }
+        }
+    }
+
+    @MainActor
+    private func refresh() async {
+        guard let url = URL(string: "http://127.0.0.1:8792/devices") else { return }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 2
+        do {
+            let (data, _) = try await URLSession.shared.data(for: req)
+            guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let arr = obj["devices"] as? [[String: Any]] else { return }
+            let parsed: [HubDevice] = arr.compactMap { item in
+                guard let id = item["id"] as? String else { return nil }
+                return HubDevice(
+                    id: id,
+                    name: (item["name"] as? String) ?? id,
+                    kind: (item["kind"] as? String) ?? "phone",
+                    online: (item["online"] as? Bool) ?? false
+                )
+            }
+            devices = parsed
+        } catch {
+            // hub 守护没跑：不显示设备 Section，不打扰
+        }
+    }
+}
